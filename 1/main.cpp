@@ -5,13 +5,13 @@
 #include <array>
 #include <cmath>
 
-// Eine GPS-C/A-Chipsequenz hat exakt 1023 Chips
+// GPS-Chipsequenz hat 1023 Chips
 constexpr size_t GPS_SIGNAL_LENGTH = 1023;
 
 // Schwellwert fuer die Peak-Erkennung
 constexpr int PEAK_THRESHOLD = 600;
 
-// Konfiguration der Registerabgriffe fuer die Satelliten 1 bis 24
+// Konfiguration der Registerabgriffe fuer Satelliten 1-24
 struct SatelliteConfig {
     int id;
     int tap1;
@@ -27,7 +27,7 @@ const std::array<SatelliteConfig, 24> SATELLITES = {{
     {21, 5,  8}, {22, 6,  9}, {23, 1,  3}, {24, 4,  6}
 }};
 
-// Schritt 1: Einlesen des Summensignals
+// Einlesen
 bool readSignalFromFile(const std::string& filename, std::vector<int>& signal) {
     std::ifstream file(filename);
     if (!file.is_open()) {
@@ -37,40 +37,40 @@ bool readSignalFromFile(const std::string& filename, std::vector<int>& signal) {
 
     signal.clear();
     int value = 0;
-    while (file >> value) {
+    while (file >> value) { //Datei Stück für Stück einlesen
         signal.push_back(value);
     }
 
-    return (signal.size() == GPS_SIGNAL_LENGTH);
+    return (signal.size() == GPS_SIGNAL_LENGTH); //prüfen ob alle Chips gelesen wurden
 }
 
-// Schritt 2: Gold-Code-Generator ueber zwei 10-Bit LFSRs (G1 und G2)
+// Gold-Code-Generator ueber zwei 10-Bit LFSRs (G1 und G2)
 std::vector<int> generateGoldCode(int tap1, int tap2) {
     std::vector<int> code;
     code.reserve(GPS_SIGNAL_LENGTH);
 
     // 10-Bit Register mit 1 initialisiert (Index 1..10)
     std::array<int, 11> g1;
-    std::array<int, 11> g2;
-    g1.fill(1);
+    std::array<int, 11> g2; //Länge 11 damit Index 1..10 genutzt werden kann
+    g1.fill(1); //Start mit nur 1en
     g2.fill(1);
 
-    for (size_t step = 0; step < GPS_SIGNAL_LENGTH; ++step) {
+    for (size_t step = 0; step < GPS_SIGNAL_LENGTH; ++step) {  //alle Chips durchlaufen
         // Ausgangs-Chip berechnen
-        int g1_out = g1[10];
-        int g2_out = g2[tap1] ^ g2[tap2];
-        code.push_back(g1_out ^ g2_out);
+        int g1_out = g1[10]; //letztes Zeichen von Register 1
+        int g2_out = g2[tap1] ^ g2[tap2]; //2 Registerabgriffe XOR
+        code.push_back(g1_out ^ g2_out); //speichern
 
-        // Feedback-Bits gemaess LFSR-Polynomen berechnen
-        int f1 = g1[3] ^ g1[10];
-        int f2 = g2[2] ^ g2[3] ^ g2[6] ^ g2[8] ^ g2[9] ^ g2[10];
+        // Rückkopplung/Feedback
+        int f1 = g1[3] ^ g1[10]; // Feedback Register 1
+        int f2 = g2[2] ^ g2[3] ^ g2[6] ^ g2[8] ^ g2[9] ^ g2[10]; //Feedback Register 2
 
         // Register nach rechts schieben
         for (int i = 10; i > 1; --i) {
             g1[i] = g1[i - 1];
             g2[i] = g2[i - 1];
         }
-        g1[1] = f1;
+        g1[1] = f1; //Feedback nach vorne
         g2[1] = f2;
     }
 
@@ -89,24 +89,23 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // Kreuzkorrelation fuer jeden Satelliten ueber alle Deltas [0..1022]
     for (const auto& sat : SATELLITES) {
-        std::vector<int> code = generateGoldCode(sat.tap1, sat.tap2);
+        std::vector<int> code = generateGoldCode(sat.tap1, sat.tap2); //erzeuge Gold-Code für den Satelliten
 
-        // Bipolare Repraesentation der Chipsequenz: 0 -> -1, 1 -> +1
+        // Code bipolar darstellen: 0 -> -1, 1 -> +1
         std::vector<int> bipolarCode(GPS_SIGNAL_LENGTH);
         for (size_t i = 0; i < GPS_SIGNAL_LENGTH; ++i) {
             bipolarCode[i] = (code[i] == 1) ? 1 : -1;
         }
 
         // Zirkulaere Kreuzkorrelation
-        for (size_t delta = 0; delta < GPS_SIGNAL_LENGTH; ++delta) {
+        for (size_t delta = 0; delta < GPS_SIGNAL_LENGTH; ++delta) { //durchtesten wann Signal beginnt (delta = 0..1022)
             int correlation = 0;
-            for (size_t i = 0; i < GPS_SIGNAL_LENGTH; ++i) {
-                correlation += sumSignal[(delta + i) % GPS_SIGNAL_LENGTH] * bipolarCode[i];
+            for (size_t i = 0; i < GPS_SIGNAL_LENGTH; ++i) { //bilde für aktuelles delta die Kreuzkorrelation
+                correlation += sumSignal[(delta + i) % GPS_SIGNAL_LENGTH] * bipolarCode[i]; //Modulo Signallänge damit Index nicht überläuft
             }
 
-            // Schritt 3: Exakte Formatierung bei erkanntem Peak
+            // Formatierung bei erkanntem Peak
             if (std::abs(correlation) > PEAK_THRESHOLD) {
                 int bit = (correlation > 0) ? 1 : 0;
                 std::cout << "Satellite " << sat.id 
