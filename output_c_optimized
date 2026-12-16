@@ -1,0 +1,44 @@
+================ -O0 ================
+Satellite 8 has sent bit 1 (delta = 83)
+Satellite 12 has sent bit 0 (delta = 494)
+Satellite 13 has sent bit 0 (delta = 531)
+Satellite 18 has sent bit 0 (delta = 12)
+
+--- Laufzeitmessung (C-Variante) ---
+Datei einlesen:      2202.49 us
+Gold-Code gesamt:    1341.48 us
+Kreuzkorrelation:    70024.46 us
+Dekodierung gesamt:  71934.98 us (71.9350 ms)
+================ -O1 ================
+Satellite 8 has sent bit 1 (delta = 83)
+Satellite 12 has sent bit 0 (delta = 494)
+Satellite 13 has sent bit 0 (delta = 531)
+Satellite 18 has sent bit 0 (delta = 12)
+
+--- Laufzeitmessung (C-Variante) ---
+Datei einlesen:      3520.95 us
+Gold-Code gesamt:    233.30 us
+Kreuzkorrelation:    42843.42 us
+Dekodierung gesamt:  43465.70 us (43.4657 ms)
+================ -O2 ================
+Satellite 8 has sent bit 1 (delta = 83)
+Satellite 12 has sent bit 0 (delta = 494)
+Satellite 13 has sent bit 0 (delta = 531)
+Satellite 18 has sent bit 0 (delta = 12)
+
+--- Laufzeitmessung (C-Variante) ---
+Datei einlesen:      4804.42 us
+Gold-Code gesamt:    375.19 us
+Kreuzkorrelation:    32762.15 us
+Dekodierung gesamt:  33313.15 us (33.3131 ms)
+================ -O3 ================
+Satellite 8 has sent bit 1 (delta = 83)
+Satellite 12 has sent bit 0 (delta = 494)
+Satellite 13 has sent bit 0 (delta = 531)
+Satellite 18 has sent bit 0 (delta = 12)
+
+--- Laufzeitmessung (C-Variante) ---
+Datei einlesen:      4194.36 us
+Gold-Code gesamt:    222.68 us
+Kreuzkorrelation:    52564.48 us
+Dekodierung gesamt:  53088.92 us (53.0889 ms)
